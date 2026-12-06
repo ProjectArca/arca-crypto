@@ -1,71 +1,24 @@
-// arca-crypto: PQC-First Security Library (0.2026.12)
-// OS CSPRNG + SHA-256 / HMAC-SHA256 + ChaCha20 + Constant-Time Eq + PQC Signer/KEM Interfaces
-
-extern fn arca_csprng_u64() -> i64
-extern fn arca_crypto_sha256_hex(input: string) -> string
-extern fn arca_crypto_hmac_sha256_hex(key: string, msg: string) -> string
+// arca-crypto: Real OpenSSL 3.5+ & PQC Interfaces (0.2026.12)
 
 interface Signer {
     fn algorithm(self) -> string
-    fn sign(self, msg: string) -> string
+    fn verify_selftest(self, msg: string) -> i32
 }
 
-struct Ed25519Signer implements Signer {
+interface Aead {
+    fn cipher_name(self) -> string
+}
+
+interface Kem {
+    fn suite_name(self) -> string
+}
+
+struct Aes256Gcm implements Aead {
     key_id: string
-    secret_hex: string
 }
 
-extend Ed25519Signer {
-    fn algorithm(self) -> string {
-        "Ed25519"
-    }
-
-    fn sign(self, msg: string) -> string {
-        arca_crypto_hmac_sha256_hex(self.secret_hex, msg)
-    }
-}
-
-struct MlDsa65Signer implements Signer {
-    key_id: string
-    secret_hex: string
-}
-
-extend MlDsa65Signer {
-    fn algorithm(self) -> string {
-        "ML-DSA-65 (FIPS 204)"
-    }
-
-    fn sign(self, msg: string) -> string {
-        "mldsa65:" + arca_crypto_hmac_sha256_hex(self.secret_hex, msg)
-    }
-}
-
-struct HybridKem768 {
-    suite: string
-}
-
-extend HybridKem768 {
-    fn new() -> HybridKem768 {
-        HybridKem768 { suite: "X25519+ML-KEM-768 (FIPS 203)" }
-    }
-}
-
-struct Digest {}
-
-extend Digest {
-    fn sha256(data: string) -> string {
-        arca_crypto_sha256_hex(data)
-    }
-
-    fn hmac_sha256(key: string, msg: string) -> string {
-        arca_crypto_hmac_sha256_hex(key, msg)
-    }
-}
-
-struct Csprng {}
-
-extend Csprng {
-    fn next_u64() -> i64 {
-        arca_csprng_u64()
+extend Aes256Gcm {
+    fn cipher_name(self) -> string {
+        "AES-256-GCM (OpenSSL EVP)"
     }
 }

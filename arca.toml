@@ -7,6 +7,6 @@ edition = "2026"
 [dependencies]
 
 [c_sources]
-files = ["c_src/arca_crypto_shim.c"]
-include_dirs = ["c_src"]
-flags = ["-O2"]
+files = ["csrc/csprng.c", "csrc/aead.c", "csrc/sign.c", "csrc/kem.c"]
+include_dirs = ["csrc", "/opt/homebrew/opt/openssl@3/include"]
+flags = ["-O2", "-L/opt/homebrew/opt/openssl@3/lib", "-lcrypto"]

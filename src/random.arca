@@ -1,0 +1,11 @@
+// arca-crypto: OS CSPRNG bindings
+
+extern fn arca_csprng_u64() -> i64
+
+struct Csprng {}
+
+extend Csprng {
+    fn next_u64() -> i64 {
+        arca_csprng_u64()
+    }
+}

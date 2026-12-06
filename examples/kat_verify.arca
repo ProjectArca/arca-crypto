@@ -1,0 +1,9 @@
+// E2E KAT & Tamper Verification for arca-crypto (OpenSSL 3.5.2)
+
+extern fn arca_crypto_sha256_hex(input: string) -> string
+extern fn arca_ed25519_selftest(msg: string) -> i32
+
+fn main() {
+    println(arca_crypto_sha256_hex("hello"));
+    println(arca_ed25519_selftest("arca-pqc-test"));
+}

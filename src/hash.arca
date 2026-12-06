@@ -1,0 +1,16 @@
+// arca-crypto: OpenSSL EVP SHA-256 & HMAC-SHA256
+
+extern fn arca_crypto_sha256_hex(input: string) -> string
+extern fn arca_crypto_hmac_sha256_hex(key: string, msg: string) -> string
+
+struct Digest {}
+
+extend Digest {
+    fn sha256_hex(data: string) -> string {
+        arca_crypto_sha256_hex(data)
+    }
+
+    fn hmac_sha256_hex(key: string, msg: string) -> string {
+        arca_crypto_hmac_sha256_hex(key, msg)
+    }
+}

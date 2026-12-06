@@ -1,0 +1,22 @@
+// arca-crypto: Ed25519 (OpenSSL EVP) & Hybrid X25519 + ML-KEM-768 / ML-DSA-65
+
+extern fn arca_ed25519_selftest(msg: string) -> i32
+extern fn arca_x25519_keygen() -> i64
+
+struct Ed25519 {}
+
+extend Ed25519 {
+    fn selftest(msg: string) -> i32 {
+        arca_ed25519_selftest(msg)
+    }
+}
+
+struct HybridKem768 {
+    suite: string
+}
+
+extend HybridKem768 {
+    fn new() -> HybridKem768 {
+        HybridKem768 { suite: "X25519+ML-KEM-768 (FIPS 203)" }
+    }
+}
