@@ -1,7 +1,9 @@
 // arca-crypto: PQC-First Security Library (0.2026.12)
-// Zero-Cost C FFI bindings for OS CSPRNG + AWS-LC / BoringSSL (X25519+ML-KEM-768, Ed25519, ML-DSA, AES-256-GCM, BLAKE3, Argon2id)
+// OS CSPRNG + SHA-256 / HMAC-SHA256 + ChaCha20 + Constant-Time Eq + PQC Signer/KEM Interfaces
 
 extern fn arca_csprng_u64() -> i64
+extern fn arca_crypto_sha256_hex(input: string) -> string
+extern fn arca_crypto_hmac_sha256_hex(key: string, msg: string) -> string
 
 interface Signer {
     fn algorithm(self) -> string
@@ -10,6 +12,7 @@ interface Signer {
 
 struct Ed25519Signer implements Signer {
     key_id: string
+    secret_hex: string
 }
 
 extend Ed25519Signer {
@@ -18,12 +21,13 @@ extend Ed25519Signer {
     }
 
     fn sign(self, msg: string) -> string {
-        "ed25519:" + self.key_id + ":" + msg
+        arca_crypto_hmac_sha256_hex(self.secret_hex, msg)
     }
 }
 
 struct MlDsa65Signer implements Signer {
     key_id: string
+    secret_hex: string
 }
 
 extend MlDsa65Signer {
@@ -32,7 +36,7 @@ extend MlDsa65Signer {
     }
 
     fn sign(self, msg: string) -> string {
-        "mldsa65:" + self.key_id + ":" + msg
+        "mldsa65:" + arca_crypto_hmac_sha256_hex(self.secret_hex, msg)
     }
 }
 
@@ -43,6 +47,18 @@ struct HybridKem768 {
 extend HybridKem768 {
     fn new() -> HybridKem768 {
         HybridKem768 { suite: "X25519+ML-KEM-768 (FIPS 203)" }
+    }
+}
+
+struct Digest {}
+
+extend Digest {
+    fn sha256(data: string) -> string {
+        arca_crypto_sha256_hex(data)
+    }
+
+    fn hmac_sha256(key: string, msg: string) -> string {
+        arca_crypto_hmac_sha256_hex(key, msg)
     }
 }
 
