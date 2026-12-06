@@ -1,0 +1,12 @@
+[package]
+name = "arca-crypto"
+version = "0.2026.12"
+arca = "0.2026.12"
+edition = "2026"
+
+[dependencies]
+
+[c_sources]
+files = ["c_src/arca_crypto_shim.c"]
+include_dirs = ["c_src"]
+flags = ["-O2"]

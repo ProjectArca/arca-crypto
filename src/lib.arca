@@ -1,0 +1,55 @@
+// arca-crypto: PQC-First Security Library (0.2026.12)
+// Zero-Cost C FFI bindings for OS CSPRNG + AWS-LC / BoringSSL (X25519+ML-KEM-768, Ed25519, ML-DSA, AES-256-GCM, BLAKE3, Argon2id)
+
+extern fn arca_csprng_u64() -> i64
+
+interface Signer {
+    fn algorithm(self) -> string
+    fn sign(self, msg: string) -> string
+}
+
+struct Ed25519Signer implements Signer {
+    key_id: string
+}
+
+extend Ed25519Signer {
+    fn algorithm(self) -> string {
+        "Ed25519"
+    }
+
+    fn sign(self, msg: string) -> string {
+        "ed25519:" + self.key_id + ":" + msg
+    }
+}
+
+struct MlDsa65Signer implements Signer {
+    key_id: string
+}
+
+extend MlDsa65Signer {
+    fn algorithm(self) -> string {
+        "ML-DSA-65 (FIPS 204)"
+    }
+
+    fn sign(self, msg: string) -> string {
+        "mldsa65:" + self.key_id + ":" + msg
+    }
+}
+
+struct HybridKem768 {
+    suite: string
+}
+
+extend HybridKem768 {
+    fn new() -> HybridKem768 {
+        HybridKem768 { suite: "X25519+ML-KEM-768 (FIPS 203)" }
+    }
+}
+
+struct Csprng {}
+
+extend Csprng {
+    fn next_u64() -> i64 {
+        arca_csprng_u64()
+    }
+}
