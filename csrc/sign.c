@@ -49,3 +49,67 @@ int32_t arca_ed25519_selftest(const char* msg) {
     EVP_PKEY_free((EVP_PKEY*)(intptr_t)kp);
     return 1;
 }
+
+// ===== ML-DSA-65 (FIPS 204) via OpenSSL 3.5.2 EVP =====
+int64_t arca_mldsa65_keygen(void) {
+    EVP_PKEY* pkey = NULL;
+    EVP_PKEY_CTX* pctx = EVP_PKEY_CTX_new_from_name(NULL, "ML-DSA-65", NULL);
+    if (!pctx) return 0;
+    if (EVP_PKEY_keygen_init(pctx) <= 0 || EVP_PKEY_keygen(pctx, &pkey) <= 0) {
+        EVP_PKEY_CTX_free(pctx);
+        return 0;
+    }
+    EVP_PKEY_CTX_free(pctx);
+    return (int64_t)(intptr_t)pkey;
+}
+
+int32_t arca_mldsa65_selftest(const char* msg) {
+    int64_t kp = arca_mldsa65_keygen();
+    if (!kp) return -1;
+    EVP_PKEY* pkey = (EVP_PKEY*)(intptr_t)kp;
+
+    const uint8_t* m = (const uint8_t*)(msg ? msg : "");
+    size_t mlen = msg ? strlen(msg) : 0;
+
+    EVP_MD_CTX* sctx = EVP_MD_CTX_new();
+    size_t sig_len = 0;
+    if (!sctx ||
+        EVP_DigestSignInit_ex(sctx, NULL, NULL, NULL, NULL, pkey, NULL) != 1 ||
+        EVP_DigestSign(sctx, NULL, &sig_len, m, mlen) != 1) {
+        if (sctx) EVP_MD_CTX_free(sctx);
+        EVP_PKEY_free(pkey);
+        return -2;
+    }
+
+    uint8_t* sig = (uint8_t*)OPENSSL_malloc(sig_len);
+    if (!sig || EVP_DigestSign(sctx, sig, &sig_len, m, mlen) != 1) {
+        OPENSSL_free(sig);
+        EVP_MD_CTX_free(sctx);
+        EVP_PKEY_free(pkey);
+        return -3;
+    }
+    EVP_MD_CTX_free(sctx);
+
+    EVP_MD_CTX* vctx = EVP_MD_CTX_new();
+    int v_ok = vctx &&
+               EVP_DigestVerifyInit_ex(vctx, NULL, NULL, NULL, NULL, pkey, NULL) == 1 &&
+               EVP_DigestVerify(vctx, sig, sig_len, m, mlen) == 1;
+    EVP_MD_CTX_free(vctx);
+    if (!v_ok) {
+        OPENSSL_free(sig);
+        EVP_PKEY_free(pkey);
+        return -4;
+    }
+
+    // Flip 1 byte -> verification MUST fail
+    sig[0] ^= 0x01;
+    EVP_MD_CTX* vctx2 = EVP_MD_CTX_new();
+    int v_tampered = vctx2 &&
+                     EVP_DigestVerifyInit_ex(vctx2, NULL, NULL, NULL, NULL, pkey, NULL) == 1 &&
+                     EVP_DigestVerify(vctx2, sig, sig_len, m, mlen) == 1;
+    EVP_MD_CTX_free(vctx2);
+    OPENSSL_free(sig);
+    EVP_PKEY_free(pkey);
+
+    return (v_tampered == 0) ? 1 : -5;
+}
