@@ -1,24 +1,59 @@
 // arca-crypto: Real OpenSSL 3.5+ & PQC Interfaces (0.2026.12)
 
-interface Signer {
+import { Digest } from "./hash"
+import { Csprng } from "./random"
+
+export interface Signer {
     fn algorithm(self) -> string
     fn verify_selftest(self, msg: string) -> i32
 }
 
-interface Aead {
+export interface Aead {
     fn cipher_name(self) -> string
 }
 
-interface Kem {
+export interface Kem {
     fn suite_name(self) -> string
 }
 
-struct Aes256Gcm implements Aead {
+export struct Aes256Gcm implements Aead {
     key_id: string
 }
 
 extend Aes256Gcm {
-    fn cipher_name(self) -> string {
+    export fn cipher_name(self) -> string {
         "AES-256-GCM (OpenSSL EVP)"
     }
+}
+
+export fn sha256_hex(input: string) -> string {
+    Digest.sha256_hex(input)
+}
+
+export fn sha256_file_hex(file_path: string) -> string {
+    Digest.sha256_file_hex(file_path)
+}
+
+export fn hmac_sha256_hex(key: string, msg: string) -> string {
+    Digest.hmac_sha256_hex(key, msg)
+}
+
+export fn b64_encode(s: string) -> string {
+    Digest.b64_encode(s)
+}
+
+export fn b64_decode(s: string) -> string {
+    Digest.b64_decode(s)
+}
+
+export fn jwt_verify_hs256(token: string, secret: string) -> string {
+    Digest.jwt_verify_hs256(token, secret)
+}
+
+export fn uuid_v4() -> string {
+    Csprng.uuid_v4()
+}
+
+export fn random_hex(nbytes: i32) -> string {
+    Csprng.random_hex(nbytes)
 }

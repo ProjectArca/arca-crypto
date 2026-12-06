@@ -1,11 +1,29 @@
-// arca-crypto: OS CSPRNG bindings
+// arca-crypto: OS CSPRNG, UUID v4 & Random Hex bindings
 
 extern fn arca_csprng_u64() -> i64
+extern fn arca_crypto_uuid_v4() -> string
+extern fn arca_crypto_random_hex(nbytes: i32) -> string
 
-struct Csprng {}
+export struct Csprng {}
 
 extend Csprng {
-    fn next_u64() -> i64 {
+    export fn next_u64() -> i64 {
         arca_csprng_u64()
     }
+
+    export fn uuid_v4() -> string {
+        arca_crypto_uuid_v4()
+    }
+
+    export fn random_hex(nbytes: i32) -> string {
+        arca_crypto_random_hex(nbytes)
+    }
+}
+
+export fn uuid_v4() -> string {
+    arca_crypto_uuid_v4()
+}
+
+export fn random_hex(nbytes: i32) -> string {
+    arca_crypto_random_hex(nbytes)
 }

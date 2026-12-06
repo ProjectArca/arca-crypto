@@ -1,16 +1,60 @@
-// arca-crypto: OpenSSL EVP SHA-256 & HMAC-SHA256
+// arca-crypto: OpenSSL EVP SHA-256, File Hashing, Base64, HMAC & JWT
 
 extern fn arca_crypto_sha256_hex(input: string) -> string
+extern fn arca_crypto_sha256_file_hex(file_path: string) -> string
 extern fn arca_crypto_hmac_sha256_hex(key: string, msg: string) -> string
+extern fn arca_crypto_b64_encode(s: string) -> string
+extern fn arca_crypto_b64_decode(s: string) -> string
+extern fn arca_crypto_jwt_verify_hs256(token: string, secret: string) -> string
 
-struct Digest {}
+export struct Digest {}
 
 extend Digest {
-    fn sha256_hex(data: string) -> string {
+    export fn sha256_hex(data: string) -> string {
         arca_crypto_sha256_hex(data)
     }
 
-    fn hmac_sha256_hex(key: string, msg: string) -> string {
+    export fn sha256_file_hex(file_path: string) -> string {
+        arca_crypto_sha256_file_hex(file_path)
+    }
+
+    export fn hmac_sha256_hex(key: string, msg: string) -> string {
         arca_crypto_hmac_sha256_hex(key, msg)
     }
+
+    export fn b64_encode(s: string) -> string {
+        arca_crypto_b64_encode(s)
+    }
+
+    export fn b64_decode(s: string) -> string {
+        arca_crypto_b64_decode(s)
+    }
+
+    export fn jwt_verify_hs256(token: string, secret: string) -> string {
+        arca_crypto_jwt_verify_hs256(token, secret)
+    }
+}
+
+export fn sha256_hex(input: string) -> string {
+    arca_crypto_sha256_hex(input)
+}
+
+export fn sha256_file_hex(file_path: string) -> string {
+    arca_crypto_sha256_file_hex(file_path)
+}
+
+export fn hmac_sha256_hex(key: string, msg: string) -> string {
+    arca_crypto_hmac_sha256_hex(key, msg)
+}
+
+export fn b64_encode(s: string) -> string {
+    arca_crypto_b64_encode(s)
+}
+
+export fn b64_decode(s: string) -> string {
+    arca_crypto_b64_decode(s)
+}
+
+export fn jwt_verify_hs256(token: string, secret: string) -> string {
+    arca_crypto_jwt_verify_hs256(token, secret)
 }
