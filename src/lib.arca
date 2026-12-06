@@ -50,6 +50,10 @@ export fn jwt_verify_hs256(token: string, secret: string) -> string {
     Digest.jwt_verify_hs256(token, secret)
 }
 
+export fn constant_time_eq(a: string, b: string) -> bool {
+    Digest.constant_time_eq(a, b)
+}
+
 export fn uuid_v4() -> string {
     Csprng.uuid_v4()
 }

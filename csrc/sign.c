@@ -116,6 +116,9 @@ int32_t arca_mldsa65_selftest(const char* msg) {
 
 #include <openssl/rand.h>
 #include <openssl/hmac.h>
+#include <openssl/crypto.h>
+#include <ctype.h>
+#include <time.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -202,14 +205,64 @@ const char* arca_crypto_b64_decode(const char* s) {
     return out;
 }
 
+static int valid_b64url_seg(const char* s, size_t n) {
+    if (!s || n == 0) return 0;
+    for (size_t i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)s[i];
+        if (!isalnum(c) && c != '-' && c != '_') return 0;
+    }
+    return 1;
+}
+
+static int jwt_header_is_hs256(const char* hdr) {
+    const char* p = strstr(hdr, "\"alg\"");
+    if (!p) return 0;
+    p += 5;
+    while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
+    if (*p != ':') return 0;
+    p++;
+    while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
+    return strncmp(p, "\"HS256\"", 7) == 0;
+}
+
+static int jwt_payload_not_expired(const char* json) {
+    const char* p = strstr(json, "\"exp\"");
+    if (!p) return 1;
+    p += 5;
+    while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
+    if (*p != ':') return 1;
+    p++;
+    while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
+    if (*p != '-' && !isdigit((unsigned char)*p)) return 0;
+    char* end = NULL;
+    long long exp_ts = strtoll(p, &end, 10);
+    if (end == p) return 0;
+    return exp_ts > (long long)time(NULL);
+}
+
+int32_t arca_crypto_constant_time_eq(const char* a, const char* b) {
+    if (!a || !b) return 0;
+    size_t la = strlen(a), lb = strlen(b);
+    if (la != lb) return 0;
+    if (la == 0) return 1;
+    return CRYPTO_memcmp(a, b, la) == 0 ? 1 : 0;
+}
+
 const char* arca_crypto_jwt_verify_hs256(const char* token, const char* secret) {
     static char payload[2048];
     payload[0] = '\0';
-    if (!token || !secret) return payload;
+    if (!token || !secret || !secret[0]) return payload;
     const char* d1 = strchr(token, '.');
     if (!d1) return payload;
     const char* d2 = strchr(d1 + 1, '.');
-    if (!d2) return payload;
+    if (!d2 || strchr(d2 + 1, '.') != NULL) return payload;
+
+    size_t hlen = (size_t)(d1 - token);
+    size_t plen = (size_t)(d2 - (d1 + 1));
+    size_t slen = strlen(d2 + 1);
+    if (!valid_b64url_seg(token, hlen) || !valid_b64url_seg(d1 + 1, plen) || !valid_b64url_seg(d2 + 1, slen)) {
+        return payload;
+    }
 
     size_t signing_len = (size_t)(d2 - token);
     uint8_t mac[32];
@@ -219,14 +272,37 @@ const char* arca_crypto_jwt_verify_hs256(const char* token, const char* secret) 
 
     char expected_sig[64];
     crypto_b64url_encode(mac, mac_len, expected_sig, sizeof(expected_sig));
-    if (strcmp(d2 + 1, expected_sig) != 0) return payload;
+    OPENSSL_cleanse(mac, sizeof(mac));
+    size_t elen = strlen(expected_sig);
+    int sig_ok = (slen == elen && CRYPTO_memcmp(d2 + 1, expected_sig, elen) == 0);
+    OPENSSL_cleanse(expected_sig, sizeof(expected_sig));
+    if (!sig_ok) return payload;
 
-    size_t plen = (size_t)(d2 - (d1 + 1));
-    char* tmp = (char*)malloc(plen + 1);
-    memcpy(tmp, d1 + 1, plen);
-    tmp[plen] = '\0';
-    snprintf(payload, sizeof(payload), "%s", arca_crypto_b64_decode(tmp));
-    free(tmp);
+    char* htmp = (char*)malloc(hlen + 1);
+    char* ptmp = (char*)malloc(plen + 1);
+    if (!htmp || !ptmp) {
+        free(htmp); free(ptmp);
+        return payload;
+    }
+    memcpy(htmp, token, hlen); htmp[hlen] = '\0';
+    memcpy(ptmp, d1 + 1, plen); ptmp[plen] = '\0';
+    char hdr_json[512];
+    snprintf(hdr_json, sizeof(hdr_json), "%s", arca_crypto_b64_decode(htmp));
+    if (!jwt_header_is_hs256(hdr_json)) {
+        OPENSSL_cleanse(htmp, hlen); free(htmp);
+        OPENSSL_cleanse(ptmp, plen); free(ptmp);
+        return payload;
+    }
+    char cand[2048];
+    snprintf(cand, sizeof(cand), "%s", arca_crypto_b64_decode(ptmp));
+    OPENSSL_cleanse(htmp, hlen); free(htmp);
+    OPENSSL_cleanse(ptmp, plen); free(ptmp);
+    if (!jwt_payload_not_expired(cand)) {
+        OPENSSL_cleanse(cand, sizeof(cand));
+        return payload;
+    }
+    memcpy(payload, cand, sizeof(payload));
+    OPENSSL_cleanse(cand, sizeof(cand));
     return payload;
 }
 
